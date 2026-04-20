@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aivora AI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%237c3aed'/><text y='.9em' font-size='70' x='15' fill='white' font-weight='900'>A</text></svg>">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<input type="file" id="file-input" accept="image/*,application/pdf,.txt">
+
+<!-- MODEL DROPDOWN — body level so it's never clipped -->
+<div class="hidden" id="model-drop">
+  <div class="md-grp">
+    <div class="md-lbl">⚡ Groq — Fast & Free</div>
+    <div class="md-item" data-m="llama-3.3-70b-versatile"><span class="md-em">⚡</span><div class="md-info"><div class="md-name">Llama 3.3 70B</div><div class="md-desc">Best overall · Recommended</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="deepseek-r1-distill-llama-70b"><span class="md-em">🧠</span><div class="md-info"><div class="md-name">DeepSeek R1 70B</div><div class="md-desc">Chain-of-thought reasoning</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="meta-llama/llama-4-scout-17b-16e-instruct"><span class="md-em">👁️</span><div class="md-info"><div class="md-name">Llama 4 Scout</div><div class="md-desc">Vision + text</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="meta-llama/llama-4-maverick-17b-128e-instruct"><span class="md-em">✨</span><div class="md-info"><div class="md-name">Llama 4 Maverick</div><div class="md-desc">Vision Pro</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="llama-3.1-8b-instant"><span class="md-em">🚀</span><div class="md-info"><div class="md-name">Llama 3.1 8B</div><div class="md-desc">Ultra-fast responses</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="gemma2-9b-it"><span class="md-em">💎</span><div class="md-info"><div class="md-name">Gemma 2 9B</div><div class="md-desc">Google · Groq</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="mixtral-8x7b-32768"><span class="md-em">🌐</span><div class="md-info"><div class="md-name">Mixtral 8x7B</div><div class="md-desc">32K context window</div></div><span class="md-tag">FREE</span></div>
+    <div class="md-item" data-m="compound-beta"><span class="md-em">🔮</span><div class="md-info"><div class="md-name">Compound Beta</div><div class="md-desc">Web search built-in</div></div><span class="md-tag">BETA</span></div>
+  </div>
+</div>
+
+<!-- ATTACH POPUP -->
+<div id="attach-popup">
+  <div class="ap-item" id="ap-files"><div class="ap-icon" style="background:rgba(99,102,241,.15)">📎</div><div><div class="ap-title">Add files or photos</div><div class="ap-sub">Images, PDFs, documents</div></div></div>
+  <div class="ap-item" id="ap-camera"><div class="ap-icon" style="background:rgba(16,185,129,.15)">📷</div><div><div class="ap-title">Take a photo</div><div class="ap-sub">Use your camera</div></div></div>
+  <div class="ap-item" id="ap-screen"><div class="ap-icon" style="background:rgba(245,158,11,.15)">📸</div><div><div class="ap-title">Screenshot</div><div class="ap-sub">Snipping Tool / Cmd+Shift+4</div></div></div>
+</div>
+
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sb-top">
+      <div class="sb-top-left">
+        <button class="sb-icon-btn" id="sb-toggle-btn" title="Close sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button class="sb-new-btn" id="sb-new-btn" title="New Chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-nav-item" id="nav-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>New chat</div>
+      <div class="sb-nav-item" id="nav-ws"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Web Search</div>
+      <div class="sb-nav-item" id="nav-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</div>
+      <div class="sb-nav-item" id="nav-theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg><span id="theme-label">Dark Mode</span></div>
+    </div>
+    <div class="sb-sep"></div>
+    <div class="sb-section">
+      <div class="sb-section-label">Pinned</div>
+      <div style="padding:4px 10px 6px;font-size:12.5px;color:var(--tx3)">Drag a conversation to pin</div>
+    </div>
+    <div class="sb-sep"></div>
+    <div class="sb-section" style="padding-bottom:4px"><div class="sb-section-label">Recents</div></div>
+    <div id="conv-list"></div>
+    <div class="sb-footer">
+      <div class="sb-user" id="user-btn">
+        <div class="user-av" id="user-av">U</div>
+        <div class="user-name" id="user-name-el">User</div>
+      </div>
+      <button class="sb-foot-btn" id="export-btn" title="Export">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div id="main">
+    <div id="topbar">
+      <button class="top-icon" id="top-toggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+      </button>
+      <div class="tb-space"></div>
+    </div>
+    <div id="pbar"></div>
+
+    <div id="messages">
+      <div id="welcome">
+        <div class="wlc-title">Hello, I'm Aivora</div>
+        <div class="wlc-sub" id="wlc-sub">Your advanced agentic AI assistant — ask me anything.</div>
+        <div class="pg" id="pg"></div>
+        <div class="caps">
+          <span class="cap">⚡ Streaming</span>
+          <span class="cap">👁️ Vision</span>
+          <span class="cap">🧠 Reasoning</span>
+          <span class="cap">💻 Code</span>
+          <span class="cap">🎤 Voice</span>
+          <span class="cap">🔍 Web Search</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="input-wrap">
+      <div id="input-box">
+        <div id="img-strip">
+          <img id="prev-thumb" src="" alt="">
+          <span id="prev-name"></span>
+          <button id="prev-rm">×</button>
+        </div>
+        <div class="in-row">
+          <button class="in-btn" id="attach-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+          </button>
+          <textarea id="user-input" placeholder="Message Aivora…" rows="1"></textarea>
+          <button class="in-btn" id="voice-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button id="send-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </button>
+        </div>
+        <div class="in-footer">
+          <div class="if-left">
+            <div class="model-pill" id="model-pill">
+              <div class="model-dot"></div>
+              <span id="model-label">Llama 3.3 70B</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" width="11" height="11" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+            </div>
+            <span class="if-tag ws hidden" id="ws-tag">· 🔍 Web Search</span>
+          </div>
+          <span id="char-c"></span>
+        </div>
+      </div>
+      <div class="disclaimer">Aivora can make mistakes. Verify important information.</div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="overlay hidden" id="settings-modal">
+  <div class="modal">
+    <div class="m-hd"><h2>⚙️ Settings</h2><button class="m-close" id="modal-close">×</button></div>
+    <div class="m-body">
+      <div class="m-sec">
+        <div class="m-sec-title">🤖 AI Persona</div>
+        <div class="persona-row" id="persona-row"></div>
+        <textarea class="m-ta" id="sys-in"></textarea>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-title">🎛️ Parameters</div>
+        <div class="m-row"><div><div class="m-label">Temperature</div><div class="m-sub">Creativity vs precision</div></div><div style="display:flex;align-items:center;gap:8px"><input type="range" class="m-range" id="t-range" min="0" max="2" step="0.1" value="0.7"><span class="rv" id="t-val">0.7</span></div></div>
+        <div class="m-row"><div><div class="m-label">Max Tokens</div><div class="m-sub">Response length</div></div><div style="display:flex;align-items:center;gap:8px"><input type="range" class="m-range" id="mt-range" min="256" max="8192" step="256" value="4096"><span class="rv" id="mt-val">4096</span></div></div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-title">💬 Chat</div>
+        <div class="m-row"><div><div class="m-label">Streaming</div></div><label class="sw-wrap"><input type="checkbox" id="sw-stream" checked><span class="sw-sl"></span></label></div>
+        <div class="m-row"><div><div class="m-label">Show Reasoning</div><div class="m-sub">Thinking blocks for DeepSeek R1</div></div><label class="sw-wrap"><input type="checkbox" id="sw-think" checked><span class="sw-sl"></span></label></div>
+        <div class="m-row"><div><div class="m-label">Auto-scroll</div></div><label class="sw-wrap"><input type="checkbox" id="sw-scroll" checked><span class="sw-sl"></span></label></div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-title">📊 Stats</div>
+        <div class="info-grid">
+          <div class="info-box"><div class="info-lbl">Conversations</div><div class="info-val" id="s-convs">0</div></div>
+          <div class="info-box"><div class="info-lbl">Messages</div><div class="info-val" id="s-msgs">0</div></div>
+          <div class="info-box"><div class="info-lbl">Model</div><div class="info-val" id="s-model">—</div></div>
+          <div class="info-box"><div class="info-lbl">Tokens ~</div><div class="info-val" id="s-tokens">0</div></div>
+        </div>
+      </div>
+      <div class="m-sec">
+        <div class="m-sec-title">📁 Data</div>
+        <button class="btn-s" id="exp-json">⬇️ Export JSON</button>
+        <button class="btn-s" id="exp-md">📄 Export Markdown</button>
+        <button class="btn-d" id="clear-all">🗑️ Clear All Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
