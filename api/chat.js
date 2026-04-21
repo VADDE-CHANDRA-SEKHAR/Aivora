@@ -1,68 +1,90 @@
-// Vercel Serverless Function — Groq API Proxy
-// Works for both local (vercel dev) and production (vercel --prod)
+// Vercel Serverless Function — Groq API Proxy (NON-STREAMING, STABLE)
 
-const fetch = (...args) => import('node-fetch').then(({ default: f }) => f(...args));
-
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 module.exports = async (req, res) => {
-  // CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  // CORS
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
 
-  const GROQ_API_KEY = process.env.GROQ_API_KEY;
-  if (!GROQ_API_KEY) {
-    return res.status(500).json({
-      error: 'GROQ_API_KEY not configured. Add it to .env locally or Vercel Environment Variables.'
-    });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const { model, messages, temperature, max_tokens, top_p, stream, system } = req.body;
+    const apiKey = process.env.GROQ_API_KEY;
 
-    // Build messages with system prompt
-    const apiMessages = [];
-    if (system) apiMessages.push({ role: 'system', content: system });
-    if (Array.isArray(messages)) apiMessages.push(...messages);
-
-    const body = {
-      model: model || 'llama-3.3-70b-versatile',
-      messages: apiMessages,
-      temperature: temperature ?? 0.7,
-      max_tokens: max_tokens ?? 4096,
-      top_p: top_p ?? 1,
-      stream: stream !== false
-    };
-
-    const groqResp = await fetch(GROQ_API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${GROQ_API_KEY}`
-      },
-      body: JSON.stringify(body)
-    });
-
-    if (!groqResp.ok) {
-      const err = await groqResp.json().catch(() => ({ error: { message: 'Groq API error' } }));
-      return res.status(groqResp.status).json({ error: err.error?.message || 'Groq API error' });
+    if (!apiKey) {
+      return res.status(500).json({
+        error: "Missing GROQ_API_KEY in environment variables",
+      });
     }
 
-    // Stream response back to client
-    res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('X-Accel-Buffering', 'no');
+    const {
+      model,
+      messages,
+      temperature,
+      max_tokens,
+      top_p,
+      system,
+    } = req.body || {};
 
-    groqResp.body.pipe(res);
-    groqResp.body.on('error', () => res.end());
-    req.on('close', () => groqResp.body.destroy());
+    // Build message array safely
+    const apiMessages = [];
 
+    if (system) {
+      apiMessages.push({ role: "system", content: system });
+    }
+
+    if (Array.isArray(messages)) {
+      apiMessages.push(...messages);
+    } else {
+      return res.status(400).json({
+        error: "Invalid 'messages' format (must be array)",
+      });
+    }
+
+    const body = {
+      model: model || "llama-3.3-70b-versatile",
+      messages: apiMessages,
+      temperature: temperature ?? 0.7,
+      max_tokens: max_tokens ?? 1024,
+      top_p: top_p ?? 1,
+      stream: false, // 🚨 IMPORTANT: disable streaming
+    };
+
+    const response = await fetch(GROQ_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: data?.error?.message || "Groq API error",
+      });
+    }
+
+    // Extract reply safely
+    const reply =
+      data?.choices?.[0]?.message?.content || "No response from model";
+
+    return res.status(200).json({ reply });
   } catch (err) {
-    console.error('API Error:', err);
-    res.status(500).json({ error: err.message });
+    console.error("API ERROR:", err);
+    return res.status(500).json({
+      error: "Internal server error",
+      details: err.message,
+    });
   }
 };
